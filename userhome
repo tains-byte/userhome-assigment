@@ -1,0 +1,82 @@
+#!/bin/bash
+
+# Default values
+PASSWD_FILE="/etc/passwd"
+USERNAME=""
+
+# Function to display usage
+usage() {
+    cat << EOF
+Usage: userhome [-f file] username
+
+Find home directory by username in /etc/passwd or specified file.
+
+Options:
+  -f FILE    Use specified file instead of /etc/passwd
+  --help     Show this help message
+  --usage    Show usage information
+
+If username is not specified, current user is used.
+Exit codes:
+  0 - Success
+  1 - User not found
+  2 - File not found
+EOF
+}
+
+# Парсинг линии поданных аргументов
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        -f)
+            PASSWD_FILE="$2"
+            shift 2
+            ;;
+        --help|--usage)
+            usage
+            exit 0
+            ;;
+        -*)
+            echo "Error: Unknown option $1" >&2
+            usage >&2
+            exit 1
+            ;;
+        *)
+            if [[ -z "$USERNAME" ]]; then
+                USERNAME="$1"
+                shift
+            else
+                echo "Error: Too many arguments" >&2
+                usage >&2
+                exit 1
+            fi
+            ;;
+    esac
+done
+# проверяет, пустая ли переменная USERNAME
+if [[ -z "$USERNAME" ]]; then
+    USERNAME=$(whoami)
+fi
+
+# проверяет, что файл НЕ существует
+if [[ ! -f "$PASSWD_FILE" ]]; then
+    echo "Error: File '$PASSWD_FILE' not found" >&2
+    # завершает скрипт с кодом ошибки 2
+    exit 2
+fi
+
+#Найти и извлечь домашний каталог пользователя из файла 
+HOME_DIR=$(grep "^$USERNAME:" "$PASSWD_FILE" | cut -d: -f6)
+#grep "^$USERNAME:" - ищет строку, начинающуюся с имени пользователя и двоеточия
+#cut -d: -f6 - разбивает строку по разделителю : и извлекает 6-е поле
+
+# Проверяет, пуст ли пользователь
+if [[ -z "$HOME_DIR" ]]; then
+    echo "Error: User '$USERNAME' not found" >&2
+    exit 1
+fi
+
+# выводит домашний каталог
+echo "$HOME_DIR"
+exit 0
+
+
